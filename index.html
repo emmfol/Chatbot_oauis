@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OAUIS Chatbot</title>
+<style>
+  :root {
+    --purple: #7b2ff7;
+    --pink: #f72fa1;
+    --yellow: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.5;
+    z-index: 0;
+    animation: float 8s ease-in-out infinite;
+  }
+  .blob1 { width: 300px; height: 300px; background: var(--yellow); top: -80px; left: -80px; }
+  .blob2 { width: 250px; height: 250px; background: #4dd0e1; bottom: -60px; right: -60px; animation-delay: 2s; }
+  .blob3 { width: 200px; height: 200px; background: #ff6b6b; top: 40%; right: 10%; animation-delay: 4s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-25px) scale(1.05); }
+  }
+
+  .chat-container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    height: 90vh;
+    max-height: 720px;
+    background: rgba(255, 255, 255, 0.97);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .header {
+    background: linear-gradient(120deg, var(--purple), var(--pink));
+    color: white;
+    padding: 18px 20px;
+    text-align: center;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.5px;
+  }
+  .header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+
+  .messages {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #faf8ff;
+  }
+
+  .bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    animation: pop 0.25s ease;
+    white-space: pre-wrap;
+  }
+  @keyframes pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .bot {
+    align-self: flex-start;
+    background: white;
+    border: 1px solid #eee;
+    border-bottom-left-radius: 4px;
+    color: #333;
+  }
+  .user {
+    align-self: flex-end;
+    background: linear-gradient(120deg, var(--purple), var(--pink));
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .typing {
+    align-self: flex-start;
+    display: flex;
+    gap: 4px;
+    padding: 10px 14px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #eee;
+  }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--purple);
+    animation: blink 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  .input-row {
+    display: flex;
+    padding: 12px;
+    gap: 8px;
+    border-top: 1px solid #eee;
+    background: white;
+  }
+  .input-row input {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 999px;
+    border: 2px solid #eee;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-row input:focus { border-color: var(--purple); }
+  .input-row button {
+    background: linear-gradient(120deg, var(--purple), var(--pink));
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 0 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .input-row button:hover { transform: scale(1.05); }
+  .input-row button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .error-banner {
+    background: #fff3cd;
+    color: #7a5c00;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.7rem;
+    padding: 6px;
+    color: #888;
+    background: white;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div class="chat-container">
+  <div class="header">
+    <h1>🎓 OAUIS Assistant</h1>
+    <p>Ask me anything about the school!</p>
+  </div>
+
+  <div id="errorBanner" class="error-banner" style="display:none;"></div>
+
+  <div class="messages" id="messages">
+    <div class="bubble bot">Hi there! 👋 I'm the OAUIS chatbot. Ask me about admissions, the curriculum, contact info, or anything else about Obafemi Awolowo University International School.</div>
+  </div>
+
+  <div class="input-row">
+    <input id="userInput" type="text" placeholder="Type your message..." autocomplete="off">
+    <button id="sendBtn">Send</button>
+  </div>
+
+  <footer>OBAFEMI AWOLOWO UNIVERSITY INTERNATIONAL SCHOOL CHATBOT</footer>
+</div>
+
+<script>
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const errorBanner = document.getElementById('errorBanner');
+
+let history = [];
+
+function addBubble(text, sender) {
+  const div = document.createElement('div');
+  div.className = 'bubble ' + sender;
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  errorBanner.style.display = 'none';
+  addBubble(text, 'user');
+  inputEl.value = '';
+  sendBtn.disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, history: history })
+    });
+    const data = await res.json();
+    hideTyping();
+
+    if (!res.ok) {
+      errorBanner.textContent = data.error || 'Something went wrong.';
+      errorBanner.style.display = 'block';
+    } else {
+      addBubble(data.reply, 'bot');
+      history.push({ role: 'user', content: text });
+      history.push({ role: 'assistant', content: data.reply });
+      // keep history from growing unbounded
+      if (history.length > 20) history = history.slice(-20);
+    }
+  } catch (err) {
+    hideTyping();
+    errorBanner.textContent = 'Could not reach the server. Is app.py running?';
+    errorBanner.style.display = 'block';
+  } finally {
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+
+</body>
+</html>
